@@ -1,30 +1,22 @@
-name: CI Tantara
-
+name: CI
 on:
   push:
-    branches: [ "main", "dev" ]
   pull_request:
-    branches: [ "main" ]
-
 jobs:
-  build:
+  tests:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-
-      - name: Install linter
-        run: pip install flake8
-
-      - name: Lint - verif erreurs critiques
+          python-version: "3.11"
+      - name: Tests API
+        working-directory: apps/api
         run: |
-          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics || echo "Pas de fichier Python - OK pour l'admin"
-
-      - name: Build OK
-        run: echo "CI + Lint OK - Partie 2 valide"
-        
+          pip install -r requirements-dev.txt
+          python -m pytest -q
+      - name: Tests collecte
+        working-directory: apps/ai
+        run: |
+          pip install -r requirements-dev.txt
+          python -m pytest -q
