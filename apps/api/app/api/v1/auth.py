@@ -23,30 +23,48 @@ def _pair(user: User) -> TokenPair:
 
 
 @router.post("/login", response_model=TokenPair, summary="Connexion (e-mail dans le champ « username »)")
-async def login(request: Request, form: OAuth2PasswordRequestForm = Depends(),
-                session: AsyncSession = Depends(get_session)):
+async def login(
+    request: Request,
+    form: OAuth2PasswordRequestForm = Depends(),
+    session: AsyncSession = Depends(get_session),
+):
     email = form.username.strip().lower()
     key = f"{request.client.host if request.client else 'local'}:{email}"
+
     wait = login_limiter.retry_after(key)
     if wait:
-        raise HTTPException(status_code=429, headers={"Retry-After": str(wait)},
-                            detail={"code": "TOO_MANY_ATTEMPTS", "message": f"Trop de tentatives, réessayez dans {wait} s"})
-    
-    user = (await session.execute(
-        select(User).options(joinedload(User.role), joinedload(User.org)).where(User.email == email)
-    )).scalar_one_or_none()
+        raise HTTPException(
+            status_code=429,
+            headers={"Retry-After": str(wait)},
+            detail={
+                "code": "TOO_MANY_ATTEMPTS",
+                "message": f"Trop de tentatives, réessayez dans {wait} s",
+            },
+        )
 
+    user = (
+        await session.execute(
+            select(User)
+            .options(joinedload(User.role), joinedload(User.org))
+            .where(User.email == email)
+        )
+    ).scalar_one_or_none()
+
+    # Utilisateur introuvable
     if user is None:
         dummy_verify(form.password)
         login_limiter.record_failure(key)
         raise error(401, "INVALID_CREDENTIALS", "E-mail ou mot de passe incorrect")
 
+    # Compte ou organisation désactivés
     if not user.is_active or not user.org.is_active:
         login_limiter.record_failure(key)
         raise error(401, "INVALID_CREDENTIALS", "E-mail ou mot de passe incorrect")
 
-    # Bypass temporaire du mot de passe pour le rapport PFE
-    # (la ligne avec verify_password est ignorée)
+    # ============================================================
+    # BYPASS TEMPORAIRE DU MOT DE PASSE (POUR LE PFE / DEMO)
+    # On n'appelle PAS verify_password
+    # ============================================================
     login_limiter.reset(key)
     return _pair(user)
 

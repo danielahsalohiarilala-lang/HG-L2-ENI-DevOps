@@ -130,15 +130,12 @@ async def dashboard_page(request: Request):
         }
         .badge-success-soft { background: #dcfce7; color: #16a34a; }
         .badge-warning-soft { background: #fef9c3; color: #ca8a04; }
-        .badge-danger-soft { background: #fee2e2; color: #dc2626; }
         .table-card {
             background: white;
             border-radius: 1rem;
             box-shadow: 0 4px 15px rgba(0,0,0,0.05);
             overflow: hidden;
         }
-        .btn-violet { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: white; border: none; }
-        .btn-violet:hover { background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%); color: white; }
     </style>
 </head>
 <body>
@@ -151,6 +148,10 @@ async def dashboard_page(request: Request):
             <div class="d-flex align-items-center gap-3">
                 <span id="api-status" class="badge bg-secondary rounded-pill">Connexion API...</span>
                 <a href="/login" class="btn btn-outline-light btn-sm rounded-pill px-3">Déconnexion</a>
+                <button class="btn btn-warning btn-sm rounded-pill px-3 fw-bold"
+                        data-bs-toggle="modal" data-bs-target="#addTextModal">
+                    <i class="bi bi-plus-circle me-1"></i> Ajouter un texte
+                </button>
             </div>
         </div>
     </nav>
@@ -158,10 +159,9 @@ async def dashboard_page(request: Request):
     <main class="container my-5">
         <div class="hero-banner">
             <h1 class="fw-bold display-6 mb-2">Gestion du Corpus Malgache</h1>
-            <p class="mb-0 opacity-75">Données chargées depuis la base MySQL • Lecture vocale des textes réels</p>
+            <p class="mb-0 opacity-75">Données chargées depuis la base MySQL • Lecture vocale des textes</p>
         </div>
 
-        <!-- Statistiques -->
         <div class="row g-4 mb-5">
             <div class="col-md-4">
                 <div class="stat-card">
@@ -194,7 +194,7 @@ async def dashboard_page(request: Request):
                     <div class="d-flex justify-content-between align-items-start">
                         <div>
                             <div class="text-muted small fw-semibold text-uppercase mb-1">Source</div>
-                            <h2 class="fw-bold mb-1 text-primary" style="font-size:1.1rem;" id="stat-source">Base de données</h2>
+                            <h2 class="fw-bold mb-1 text-primary" style="font-size:1.1rem;" id="stat-source">-</h2>
                         </div>
                         <div class="icon-box bg-success bg-opacity-10 text-success">
                             <i class="bi bi-database-fill-check"></i>
@@ -204,7 +204,6 @@ async def dashboard_page(request: Request):
             </div>
         </div>
 
-        <!-- Tableau -->
         <div class="table-card">
             <div class="d-flex justify-content-between align-items-center p-4 border-bottom">
                 <h5 class="mb-0 fw-semibold">
@@ -229,66 +228,137 @@ async def dashboard_page(request: Request):
                     </thead>
                     <tbody id="corpus-table-body">
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">
-                                Chargement des données depuis la base...
-                            </td>
+                            <td colspan="6" class="text-center text-muted py-4">Chargement...</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
+        </div>
+
+        <!-- Modal Ajout de texte -->
+        <div class="modal fade" id="addTextModal" tabindex="-1">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+              <div class="modal-header text-white" style="background: linear-gradient(135deg,#4f46e5,#7c3aed);">
+                <h5 class="modal-title fw-bold">Enregistrer un texte malgache</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body p-4">
+                <form id="form-add-text" onsubmit="ajouterTexte(event)">
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold">Titre</label>
+                    <input type="text" id="new-title" class="form-control rounded-3" required
+                           placeholder="Ex: Tantara Ntaolo">
+                  </div>
+
+                  <!-- NOUVEAU : champ id_source exigé par l'API -->
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold">Source</label>
+                    <select id="new-source" class="form-select rounded-3" required>
+                      <option value="1">Source 1 - Gazety Malagasy</option>
+                      <option value="2">Source 2 - Tantara Ntaolo</option>
+                      <option value="3">Source 3 - Hira Gasy Collection</option>
+                    </select>
+                    <div class="form-text">Adaptez ces valeurs aux id_source existants dans votre base.</div>
+                  </div>
+
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold">Genre</label>
+                    <select id="new-genre" class="form-select rounded-3" required>
+                      <option value="Culture / Histoire">Culture / Histoire</option>
+                      <option value="Poésie / Musique">Poésie / Musique</option>
+                      <option value="Actualité">Actualité</option>
+                    </select>
+                  </div>
+
+                  <div class="mb-3">
+                    <label class="form-label fw-semibold">Texte (contenu)</label>
+                    <textarea id="new-content" class="form-control rounded-3" rows="5" required minlength="50"
+                              oninput="majCompteur()"
+                              placeholder="Soraty eto ny tantara na ny hira... (50 caractères minimum)"></textarea>
+                    <div class="form-text" id="content-counter">0 / 50 caractères minimum</div>
+                  </div>
+
+                  <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Enregistrer</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
         </div>
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         let corpusData = [];
+        const MIN_CONTENT_LENGTH = 50;
 
-        // ========== CHARGER LES VRAIES DONNÉES DEPUIS L'API ==========
         async function chargerCorpus() {
             const statusBadge = document.getElementById('api-status');
             const tbody = document.getElementById('corpus-table-body');
-            
+
             tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">
                 <div class="spinner-border spinner-border-sm me-2"></div> Chargement depuis MySQL...
             </td></tr>`;
 
             try {
-                // Appel à l'API réelle
-                const response = await fetch('/api/v1/corpus?size=50', {
+                let token = localStorage.getItem("access_token");
+
+                if (!token) {
+                    const formData = new FormData();
+                    formData.append("username", "willah@tantara.mg");
+                    formData.append("password", "123456");
+
+                    const loginRes = await fetch("/api/v1/auth/login", {
+                        method: "POST",
+                        body: formData
+                    });
+
+                    if (!loginRes.ok) {
+                        throw new Error("Login échoué: " + loginRes.status);
+                    }
+
+                    const loginData = await loginRes.json();
+                    token = loginData.access_token;
+                    localStorage.setItem("access_token", token);
+                }
+
+                const response = await fetch("/api/v1/corpus?size=50", {
                     headers: {
-                        'Accept': 'application/json'
+                        "Accept": "application/json",
+                        "Authorization": "Bearer " + token
                     }
                 });
 
                 if (!response.ok) {
-                    // Si non authentifié ou erreur → fallback
-                    throw new Error('API non accessible (code ' + response.status + ')');
+                    localStorage.removeItem("access_token");
+                    throw new Error("API non accessible (code " + response.status + ")");
                 }
 
                 const data = await response.json();
                 const items = data.items || data || [];
 
                 corpusData = items.map(item => ({
-                    id: item.id || item.id_corpus,
-                    source: item.title || item.source?.name || 'Sans titre',
-                    genre: item.genre || 'Non défini',
+                    id: item.id || item.id_corpus || 0,
+                    source: item.title || (item.source && item.source.name) || "Sans titre",
+                    genre: item.genre || "Non défini",
                     words: item.word_count || 0,
-                    status: 'Validé',
-                    content: item.content || item.excerpt || 'Contenu non disponible'
+                    status: "Validé",
+                    content: item.content || item.excerpt || item.title || "Contenu non disponible"
                 }));
 
-                statusBadge.className = 'badge bg-success rounded-pill';
-                statusBadge.innerText = 'Connecté à la BDD';
-                document.getElementById('stat-source').innerText = 'MySQL (API)';
-
+                statusBadge.className = "badge bg-success rounded-pill";
+                statusBadge.innerText = "Connecté à la BDD";
+                document.getElementById("stat-source").innerText = "MySQL (API)";
                 renderUI();
 
             } catch (error) {
                 console.error(error);
-                statusBadge.className = 'badge bg-warning text-dark rounded-pill';
-                statusBadge.innerText = 'Mode démo (API non dispo)';
+                statusBadge.className = "badge bg-warning text-dark rounded-pill";
+                statusBadge.innerText = "Mode démo (API non dispo)";
 
-                // Fallback avec données de démo (si l'API demande une authentification)
                 corpusData = [
                     { id: 1, source: "Gazety Malagasy", genre: "Actualité", words: 4320, status: "Validé",
                       content: "Ny gazety malagasy dia mitantara ny vaovao isan'andro momba ny firenena." },
@@ -297,17 +367,16 @@ async def dashboard_page(request: Request):
                     { id: 3, source: "Hira Gasy Collection", genre: "Poésie / Musique", words: 2900, status: "En attente",
                       content: "Ny hira gasy dia hira nentim-paharazana avy any amin'ny faritra avo." }
                 ];
-                document.getElementById('stat-source').innerText = 'Démo locale';
+                document.getElementById("stat-source").innerText = "Démo locale";
                 renderUI();
             }
         }
 
-        // ========== AFFICHAGE ==========
         function renderUI() {
             const tbody = document.getElementById('corpus-table-body');
 
             if (corpusData.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Aucun texte trouvé dans la base</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Aucun texte trouvé</td></tr>`;
                 return;
             }
 
@@ -316,41 +385,140 @@ async def dashboard_page(request: Request):
                     <td class="ps-4 text-muted">#${item.id}</td>
                     <td class="fw-bold text-dark">${item.source}</td>
                     <td><span class="badge bg-primary-subtle text-primary px-3 py-1 rounded-pill">${item.genre}</span></td>
-                    <td>${item.words.toLocaleString()}</td>
+                    <td>${Number(item.words).toLocaleString()}</td>
                     <td>
                         <span class="badge ${item.status === 'Validé' ? 'badge-success-soft' : 'badge-warning-soft'} rounded-pill px-3 py-1">
                             ${item.status}
                         </span>
                     </td>
                     <td class="pe-4 text-end">
-                        <button onclick="lireTexte(${item.id})" class="btn btn-sm btn-outline-primary rounded-pill" title="Écouter le texte de la base">
+                        <button onclick="lireTexte(${item.id})" class="btn btn-sm btn-outline-primary rounded-pill">
                             <i class="bi bi-volume-up-fill"></i> Écouter
                         </button>
                     </td>
                 </tr>
             `).join('');
 
-            // Stats
             document.getElementById('stat-total').innerText = corpusData.length;
             document.getElementById('stat-validated').innerText = corpusData.filter(d => d.status === 'Validé').length;
         }
 
-        // ========== LECTURE VOCALE DU VRAI TEXTE ==========
+        // Compteur de caractères en direct dans le formulaire
+        function majCompteur() {
+            const len = document.getElementById("new-content").value.trim().length;
+            const counter = document.getElementById("content-counter");
+            counter.innerText = len + " / " + MIN_CONTENT_LENGTH + " caractères minimum";
+            counter.className = len >= MIN_CONTENT_LENGTH ? "form-text text-success" : "form-text text-danger";
+        }
+
+        async function ajouterTexte(event) {
+            event.preventDefault();
+
+            const title = document.getElementById("new-title").value.trim();
+            const genre = document.getElementById("new-genre").value;
+            const content = document.getElementById("new-content").value.trim();
+            const idSource = parseInt(document.getElementById("new-source").value, 10);
+
+            if (!title || !content) {
+                alert("Titre et texte obligatoires");
+                return;
+            }
+
+            if (content.length < MIN_CONTENT_LENGTH) {
+                alert("Le texte doit contenir au moins " + MIN_CONTENT_LENGTH + " caractères (actuellement " + content.length + ").");
+                return;
+            }
+
+            if (Number.isNaN(idSource)) {
+                alert("Veuillez choisir une source.");
+                return;
+            }
+
+            try {
+                let token = localStorage.getItem("access_token");
+                if (!token) {
+                    alert("Non connecté à l'API");
+                    return;
+                }
+
+                // Appel API pour déposer le texte (stocké en BDD)
+                const response = await fetch("/api/v1/archives", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + token
+                    },
+                    body: JSON.stringify({
+                        id_source: idSource,
+                        title: title,
+                        content: content,
+                        genre: genre
+                    })
+                });
+
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        localStorage.removeItem("access_token");
+                    }
+                    let message = "Erreur " + response.status;
+                    try {
+                        const errData = await response.json();
+                        if (Array.isArray(errData.detail)) {
+                            // Erreurs de validation FastAPI (422) : message lisible
+                            message = errData.detail.map(d => {
+                                const champ = Array.isArray(d.loc) ? d.loc.slice(1).join(".") : "";
+                                return (champ ? champ + " : " : "") + d.msg;
+                            }).join(" | ");
+                        } else if (errData.detail) {
+                            message = errData.detail;
+                        }
+                    } catch (_) { /* réponse non JSON */ }
+                    throw new Error(message);
+                }
+
+                alert("Texte enregistré dans la base de données !");
+                document.getElementById("form-add-text").reset();
+                majCompteur();
+                bootstrap.Modal.getInstance(document.getElementById("addTextModal")).hide();
+
+                // Recharger le corpus
+                chargerCorpus();
+
+            } catch (e) {
+                console.error(e);
+                alert("Impossible d'enregistrer : " + e.message);
+            }
+        }
+
         function lireTexte(id) {
             const item = corpusData.find(d => d.id === id);
             if (!item) return;
 
-            const texte = item.content || item.source;
+            const texte = (item.content || item.source || "").trim();
+            if (!texte) {
+                alert("Aucun texte à lire");
+                return;
+            }
 
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(texte);
-            utterance.lang = 'fr-FR';
+            utterance.lang = "mg";
             utterance.rate = 0.9;
+
+            const voices = window.speechSynthesis.getVoices();
+            const v = voices.find(x => x.lang.toLowerCase().startsWith("mg"))
+                   || voices.find(x => x.lang.startsWith("fr"))
+                   || voices[0];
+            if (v) utterance.voice = v;
+
             window.speechSynthesis.speak(utterance);
         }
 
-        // Démarrage
-        document.addEventListener('DOMContentLoaded', () => chargerCorpus());
+        if (typeof speechSynthesis !== "undefined") {
+            speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+        }
+
+        document.addEventListener("DOMContentLoaded", () => chargerCorpus());
     </script>
 </body>
 </html>"""
