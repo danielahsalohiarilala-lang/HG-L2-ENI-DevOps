@@ -1,8 +1,8 @@
-"""Point d'entrée de l'API FastAPI - Version ultra-résiliente PFE"""
-import os
-from fastapi import FastAPI, Request, Form, HTTPException
+"""Point d'entrée de l'API FastAPI."""
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
+
 app = FastAPI(
     title="Tantara SaaS API",
     version="0.3.0",
@@ -15,6 +15,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 # Inclusion sécurisée des routeurs de l'API
 try:
     from app.api.v1 import admin, archives, auth, corpus, health, review, scraping, sources, users
@@ -23,14 +24,13 @@ try:
             app.include_router(module.router, prefix="/api/v1")
 except Exception as e:
     print(f"Mode secours activé (routeurs optionnels ignorés) : {e}")
-@app.post("/api/v1/auth/login")
-async def api_login(username: str = Form(...), password: str = Form(...)):
-    if username:
-        return {"access_token": "fake-jwt-token-pfe", "token_type": "bearer"}
-    raise HTTPException(status_code=400, detail="Identifiant requis")
+
+
 @app.get("/")
 async def root():
     return {"message": "Tantara SaaS API", "docs": "/docs"}
+
+
 # Route Login
 @app.get("/login", response_class=HTMLResponse, include_in_schema=False)
 async def login_page(request: Request):
@@ -68,14 +68,17 @@ async def login_page(request: Request):
                             <h3 class="fw-bold text-dark">Connexion</h3>
                             <p class="text-muted small">Espace de gestion du corpus malgache</p>
                         </div>
+                        <div id="login-error" class="alert alert-danger py-2 small d-none"></div>
                         <form id="login-form">
                             <div class="mb-3">
                                 <label class="form-label fw-semibold small text-secondary">Email</label>
-                                <input type="text" class="form-control bg-light" id="username" value="willah@tantara.mg" required>
+                                <input type="email" class="form-control bg-light" id="username"
+                                       autocomplete="username" placeholder="vous@exemple.mg" required>
                             </div>
                             <div class="mb-4">
                                 <label class="form-label fw-semibold small text-secondary">Mot de passe</label>
-                                <input type="password" class="form-control bg-light" id="password" value="password123" required>
+                                <input type="password" class="form-control bg-light" id="password"
+                                       autocomplete="current-password" required>
                             </div>
                             <button type="submit" class="btn btn-violet w-100 py-2 fw-bold shadow-sm rounded-pill">Se connecter</button>
                         </form>
@@ -86,16 +89,39 @@ async def login_page(request: Request):
         <script>
             document.getElementById('login-form').addEventListener('submit', async function(e) {
                 e.preventDefault();
-                window.location.href = '/dashboard';
+                const errorBox = document.getElementById('login-error');
+                errorBox.classList.add('d-none');
+
+                const formData = new FormData();
+                formData.append('username', document.getElementById('username').value.trim());
+                formData.append('password', document.getElementById('password').value);
+
+                try {
+                    const res = await fetch('/api/v1/auth/login', { method: 'POST', body: formData });
+                    if (!res.ok) {
+                        errorBox.textContent = (res.status === 400 || res.status === 401 || res.status === 422)
+                            ? 'Email ou mot de passe incorrect.'
+                            : 'Erreur du serveur (code ' + res.status + ').';
+                        errorBox.classList.remove('d-none');
+                        return;
+                    }
+                    const data = await res.json();
+                    localStorage.setItem('access_token', data.access_token);
+                    window.location.href = '/dashboard';
+                } catch (err) {
+                    errorBox.textContent = 'Impossible de joindre le serveur.';
+                    errorBox.classList.remove('d-none');
+                }
             });
         </script>
     </body>
     </html>"""
     return HTMLResponse(content=html_content)
 
+
 @app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
 async def dashboard_page(request: Request):
-    html_content = """<!DOCTYPE html>
+    html_content = r"""<!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
@@ -147,7 +173,8 @@ async def dashboard_page(request: Request):
             </a>
             <div class="d-flex align-items-center gap-3">
                 <span id="api-status" class="badge bg-secondary rounded-pill">Connexion API...</span>
-                <a href="/login" class="btn btn-outline-light btn-sm rounded-pill px-3">Déconnexion</a>
+                <a href="/login" onclick="localStorage.removeItem('access_token')"
+                   class="btn btn-outline-light btn-sm rounded-pill px-3">Déconnexion</a>
                 <button class="btn btn-warning btn-sm rounded-pill px-3 fw-bold"
                         data-bs-toggle="modal" data-bs-target="#addTextModal">
                     <i class="bi bi-plus-circle me-1"></i> Ajouter un texte
@@ -159,7 +186,7 @@ async def dashboard_page(request: Request):
     <main class="container my-5">
         <div class="hero-banner">
             <h1 class="fw-bold display-6 mb-2">Gestion du Corpus Malgache</h1>
-            <p class="mb-0 opacity-75">Données chargées depuis la base MySQL • Lecture vocale des textes</p>
+            <p class="mb-0 opacity-75">Données chargées depuis la base de données • Lecture vocale des textes</p>
         </div>
 
         <div class="row g-4 mb-5">
@@ -208,7 +235,7 @@ async def dashboard_page(request: Request):
             <div class="d-flex justify-content-between align-items-center p-4 border-bottom">
                 <h5 class="mb-0 fw-semibold">
                     <i class="bi bi-table me-2 text-primary"></i>
-                    Corpus chargé depuis MySQL
+                    Corpus chargé depuis la base de données
                 </h5>
                 <button class="btn btn-sm btn-outline-primary rounded-pill" onclick="chargerCorpus()">
                     <i class="bi bi-arrow-clockwise me-1"></i> Actualiser
@@ -251,15 +278,14 @@ async def dashboard_page(request: Request):
                            placeholder="Ex: Tantara Ntaolo">
                   </div>
 
-                  <!-- NOUVEAU : champ id_source exigé par l'API -->
+                  <!-- Les id_source correspondent aux sources créées par scripts/seed.py -->
                   <div class="mb-3">
                     <label class="form-label fw-semibold">Source</label>
                     <select id="new-source" class="form-select rounded-3" required>
-                      <option value="1">Source 1 - Gazety Malagasy</option>
-                      <option value="2">Source 2 - Tantara Ntaolo</option>
-                      <option value="3">Source 3 - Hira Gasy Collection</option>
+                      <option value="1">Wikipédia en malgache</option>
+                      <option value="2">YouTube (liens et métadonnées)</option>
+                      <option value="3" selected>Dépôt manuel</option>
                     </select>
-                    <div class="form-text">Adaptez ces valeurs aux id_source existants dans votre base.</div>
                   </div>
 
                   <div class="mb-3">
@@ -294,37 +320,28 @@ async def dashboard_page(request: Request):
     <script>
         let corpusData = [];
         const MIN_CONTENT_LENGTH = 50;
+        const GENRE_LABELS = { tantara: "Culture / Histoire", hira_gasy: "Poésie / Musique" };
+
+        function allerAuLogin() {
+            localStorage.removeItem("access_token");
+            window.location.href = "/login";
+        }
 
         async function chargerCorpus() {
             const statusBadge = document.getElementById('api-status');
             const tbody = document.getElementById('corpus-table-body');
 
+            const token = localStorage.getItem("access_token");
+            if (!token) {
+                window.location.href = "/login";
+                return;
+            }
+
             tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">
-                <div class="spinner-border spinner-border-sm me-2"></div> Chargement depuis MySQL...
+                <div class="spinner-border spinner-border-sm me-2"></div> Chargement depuis la base...
             </td></tr>`;
 
             try {
-                let token = localStorage.getItem("access_token");
-
-                if (!token) {
-                    const formData = new FormData();
-                    formData.append("username", "willah@tantara.mg");
-                    formData.append("password", "123456");
-
-                    const loginRes = await fetch("/api/v1/auth/login", {
-                        method: "POST",
-                        body: formData
-                    });
-
-                    if (!loginRes.ok) {
-                        throw new Error("Login échoué: " + loginRes.status);
-                    }
-
-                    const loginData = await loginRes.json();
-                    token = loginData.access_token;
-                    localStorage.setItem("access_token", token);
-                }
-
                 const response = await fetch("/api/v1/corpus?size=50", {
                     headers: {
                         "Accept": "application/json",
@@ -332,26 +349,33 @@ async def dashboard_page(request: Request):
                     }
                 });
 
+                if (response.status === 401) {
+                    allerAuLogin();
+                    return;
+                }
                 if (!response.ok) {
-                    localStorage.removeItem("access_token");
                     throw new Error("API non accessible (code " + response.status + ")");
                 }
 
                 const data = await response.json();
                 const items = data.items || data || [];
 
-                corpusData = items.map(item => ({
-                    id: item.id || item.id_corpus || 0,
-                    source: item.title || (item.source && item.source.name) || "Sans titre",
-                    genre: item.genre || "Non défini",
-                    words: item.word_count || 0,
-                    status: "Validé",
-                    content: item.content || item.excerpt || item.title || "Contenu non disponible"
-                }));
+                corpusData = items.map(item => {
+                    const content = item.content || item.excerpt || item.title || "Contenu non disponible";
+                    const nbMots = content.trim() ? content.trim().split(/\s+/).length : 0;
+                    return {
+                        id: item.id || item.id_corpus || 0,
+                        source: item.title || (item.source && item.source.name) || "Sans titre",
+                        genre: GENRE_LABELS[item.genre] || item.genre || "Non défini",
+                        words: item.word_count || nbMots,
+                        status: "Validé",
+                        content: content
+                    };
+                });
 
                 statusBadge.className = "badge bg-success rounded-pill";
                 statusBadge.innerText = "Connecté à la BDD";
-                document.getElementById("stat-source").innerText = "MySQL (API)";
+                document.getElementById("stat-source").innerText = "Base de données (API)";
                 renderUI();
 
             } catch (error) {
@@ -377,6 +401,8 @@ async def dashboard_page(request: Request):
 
             if (corpusData.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Aucun texte trouvé</td></tr>`;
+                document.getElementById('stat-total').innerText = 0;
+                document.getElementById('stat-validated').innerText = 0;
                 return;
             }
 
@@ -435,9 +461,9 @@ async def dashboard_page(request: Request):
             }
 
             try {
-                let token = localStorage.getItem("access_token");
+                const token = localStorage.getItem("access_token");
                 if (!token) {
-                    alert("Non connecté à l'API");
+                    allerAuLogin();
                     return;
                 }
 
@@ -458,7 +484,8 @@ async def dashboard_page(request: Request):
 
                 if (!response.ok) {
                     if (response.status === 401) {
-                        localStorage.removeItem("access_token");
+                        allerAuLogin();
+                        return;
                     }
                     let message = "Erreur " + response.status;
                     try {
