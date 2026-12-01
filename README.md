@@ -105,3 +105,19 @@ il garde son score pour guider le relecteur. Chaque décision est tracée dans `
 17 tables, décrites au chapitre 4 du rapport (MCD, MLD, dictionnaire). Le fichier
 `infra/mysql/init/01_schema.sql` est la référence ; les modèles `apps/api/app/models` doivent rester identiques
 (un test vérifie la liste des tables). Une vue `v_corpus_courant` donne le contenu courant des archives.
+
+
+## 🚀 Pipeline CI/CD
+
+Dépôt public : https://github.com/ton-pseudo/hg-l2-eni-devops
+
+Fonctionnement automatique à chaque `push` sur `main` :
+
+1.  **Test** (`.github/workflows/test.yml`) : Linting + tests automatiques
+2.  **Build** (`.github/workflows/build.yml`) : Build de l'image Docker
+3.  **Deploy** (`.github/workflows/deploy.yml`) : Déploiement automatique sur Render via Deploy Hook
+
+Preuve de fonctionnement :
+- Pipeline GitHub Actions : ✅ Tout vert
+- Site en production : https://hg-l2-eni-devops.onrender.com/dashboard
+- Statut : Connecté à la BDD - Source : Base de données (API)
