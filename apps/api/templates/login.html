@@ -1,40 +1,47 @@
-{% extends "base.html" %}
-{% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-5">
-    <div class="text-center mb-4">
-      <h2 class="fw-bold">TantaraSaaS</h2>
-      <p class="text-muted">Espace de gestion du corpus malgache</p>
-    </div>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Connexion - Tantara SaaS</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+  body { background: #f8f7ff; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+  .card { background: white; width: 100%; max-width: 420px; padding: 36px 32px; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); text-align: center; }
+  .logo { font-size: 38px; font-weight: 800; color: #6d28d9; margin-bottom: 6px; }
+  .subtitle { color: #555; font-size: 14px; margin-bottom: 26px; }
+  .title { font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+  label { display: block; text-align: left; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+  input { width: 100%; padding: 12px 14px; border: 1px solid #ddd; border-radius: 10px; font-size: 15px; outline: none; }
+  input:focus { border-color: #6d28d9; }
+  button { width: 100%; margin-top: 22px; padding: 13px; background: #6d28d9; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  button:hover { background: #5b21b6; }
+  .back { display: block; margin-top: 16px; color: #6d28d9; text-decoration: none; font-size: 14px; }
+  .error { background: #ffe4e4; color: #b91c1c; padding: 10px; border-radius: 10px; font-size: 14px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">🚀 Tantara SaaS</div>
+    <p class="subtitle">Espace de gestion du corpus malgache</p>
+    <div class="title">Connexion</div>
 
-    <div class="card shadow border-0 rounded-4">
-      <div class="card-body p-4">
-        <h4 class="text-center mb-4">Connexion</h4>
+    {% if error %}
+      <div class="error">{{ error }}</div>
+    {% endif %}
 
-        {% if error %}
-          <div class="alert alert-danger">{{ error }}</div>
-        {% endif %}
+    <form method="POST" action="/auth/login">
+      <label>Email</label>
+      <input type="text" name="username" placeholder="vous@exemple.mg" required>
 
-        <form method="POST" action="/auth/login">
-          <div class="mb-3">
-            <label class="form-label">Email</label>
-            <input type="text" name="username" class="form-control" 
-                   placeholder="willah@tantara.mg" required>
-          </div>
+      <label>Mot de passe</label>
+      <input type="password" name="password" placeholder="••••••••" required>
 
-          <div class="mb-3">
-            <label class="form-label">Mot de passe</label>
-            <input type="password" name="password" class="form-control" 
-                   placeholder="••••••••" required>
-          </div>
+      <button type="submit">Se connecter →</button>
+    </form>
 
-          <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">
-            Se connecter
-          </button>
-        </form>
-
-      </div>
-    </div>
+    <a class="back" href="/">← Retour à l'accueil</a>
+    <p style="margin-top:16px; font-size:12px; color:#888;">Déployé sur Render - HTTPS</p>
   </div>
-</div>
-{% endblock %}
+</body>
+</html>
