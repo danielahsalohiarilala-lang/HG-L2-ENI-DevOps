@@ -109,7 +109,7 @@ il garde son score pour guider le relecteur. Chaque décision est tracée dans `
 
 ## 🚀 Pipeline CI/CD
 
-Dépôt public : https://github.com/ton-pseudo/hg-l2-eni-devops
+Dépôt public : https://github.com/danielahsalohiarilala-lang/HG-L2-ENI-DevOps
 
 Fonctionnement automatique à chaque `push` sur `main` :
 
