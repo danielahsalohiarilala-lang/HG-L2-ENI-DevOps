@@ -121,3 +121,18 @@ Preuve de fonctionnement :
 - Pipeline GitHub Actions : ✅ Tout vert
 - Site en production : https://hg-l2-eni-devops.onrender.com/dashboard
 - Statut : Connecté à la BDD - Source : Base de données (API)
+
+
+## 🚀 Lancer en local avec Docker
+
+```bash
+# 1. Copier les variables d'environnement
+cp .env.example .env
+
+# 2. Lancer tout (API + MySQL + Adminer)
+docker compose up --build
+
+# 3. Vérifier
+# API : http://localhost:8000/docs
+# BDD : http://localhost:8080 (Adminer)
+# MySQL : localhost:3307
