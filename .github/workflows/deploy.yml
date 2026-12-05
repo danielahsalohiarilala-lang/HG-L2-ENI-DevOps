@@ -10,20 +10,33 @@ jobs:
   test:
     name: Test & Lint
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
     steps:
       - uses: actions/checkout@v4
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: pip
+          cache-dependency-path: apps/api/requirements*.txt
+
       - name: Install dependencies
         run: |
-          pip install -r requirements.txt
-          pip install flake8 pytest
-      - name: Lint
-        run: flake8 main.py --max-line-length=200 || echo "Lint warning"
-      - name: Test syntax
-        run: python -m py_compile main.py
+          pip install -r requirements-dev.txt
+          pip install flake8
+
+      - name: Lint (erreurs graves, bloquant)
+        run: flake8 app tests --select=E9,F63,F7,F82 --show-source --statistics
+
+      - name: Lint (style, informatif)
+        run: flake8 app tests --max-line-length=120 --statistics
+        continue-on-error: true
+
+      - name: Tests
+        run: pytest -q
 
   build:
     name: Build Docker
@@ -32,13 +45,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build Docker image
-        run: docker build -t hg-app .
+        run: docker build -t hg-app ./apps/api
 
   deploy:
     name: Deploy to Render
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Render Deploy
-        run: curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: curl --fail --silent --show-error -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+
+      - name: Verify site is up
+        run: |
+          sleep 60
+          curl --fail --silent --show-error --max-time 120 \
+            --retry 8 --retry-delay 20 --retry-all-errors \
+            https://hg-l2-eni-devops.onrender.com/login | grep -q "Connexion"
