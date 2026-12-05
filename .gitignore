@@ -32,3 +32,14 @@ node_modules/
 .next/
 dist/
 build/
+
+# Environnements virtuels et secrets
+venv/
+.env
+*.env.local
+
+# Sauvegardes et fichiers temporaires
+backup*.sql
+reset.sql
+*.tgz
+*.bak
