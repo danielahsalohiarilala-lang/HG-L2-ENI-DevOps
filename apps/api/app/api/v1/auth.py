@@ -61,10 +61,10 @@ async def login(
         login_limiter.record_failure(key)
         raise error(401, "INVALID_CREDENTIALS", "E-mail ou mot de passe incorrect")
 
-    # ============================================================
-    # BYPASS TEMPORAIRE DU MOT DE PASSE (POUR LE PFE / DEMO)
-    # On n'appelle PAS verify_password
-    # ============================================================
+    if not verify_password(form.password, user.password_hash):
+        login_limiter.record_failure(key)
+        raise error(401, "INVALID_CREDENTIALS", "E-mail ou mot de passe incorrect")
+
     login_limiter.reset(key)
     return _pair(user)
 
