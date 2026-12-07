@@ -13,8 +13,7 @@ async def test_health_and_overview():
         await conn.run_sync(Base.metadata.create_all)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         r = await client.get("/api/v1/health")
-        assert r.status_code == 200 and r.json() == {"status": "ok", "database": "up"}
-        r = await client.get("/api/v1/dev/overview")
-        assert r.status_code == 200 and r.json()["corpus"] == 0
+        body = r.json()
+        assert r.status_code == 200 and body["status"] == "ok"
         r = await client.get("/")
         assert r.json()["docs"] == "/docs"

@@ -43,3 +43,8 @@ backup*.sql
 reset.sql
 *.tgz
 *.bak
+
+# Tests
+*.db
+__pycache__/
+.pytest_cache/
