@@ -3,11 +3,13 @@ services:
     image: mysql:8.4
     container_name: mysql
     restart: unless-stopped
+    command: --init-file=/reset.sql
     env_file: .env
     ports:
       - "127.0.0.1:3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+      - ./reset.sql:/reset.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pNouveauMdp2026"]
       interval: 10s
@@ -16,21 +18,34 @@ services:
       start_period: 30s
 
   app:
-    image: ghcr.io/danielahsalohiarilala-lang/hg-l2-eni-devops:latest
+    image: tantara-api-test:latest
     container_name: tantara-app
     restart: unless-stopped
     depends_on:
       mysql:
         condition: service_healthy
     env_file: .env
+    expose:
+      - "8000"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: tantara-caddy
     ports:
-      - "0.0.0.0:5000:5000"
-
-
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
 
 volumes:
   mysql_data:
-
+  caddy_data:
+  caddy_config:
 
 
 
