@@ -48,3 +48,6 @@ reset.sql
 *.db
 __pycache__/
 .pytest_cache/
+
+*.save
+*.pyc
