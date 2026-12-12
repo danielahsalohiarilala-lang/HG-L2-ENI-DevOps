@@ -5,7 +5,7 @@
     TARGET_DATABASE_URL="postgresql+asyncpg://USER:MOTDEPASSE@HOTE/BASE?ssl=require" \
         python -m scripts.init_pg
 
-Étapes : tables (modèles SQLAlchemy), rôles, table audio_vocal, vue v_corpus_courant,
+Étapes : tables (modèles SQLAlchemy, y compris audio_vocal), rôles, vue v_corpus_courant,
 trigger texte_brut -> texte_nettoye -> corpus.
 Le script peut être relancé sans danger.
 """
@@ -31,28 +31,6 @@ STATEMENTS = [
       ('reader', 'Lecteur'), ('reviewer', 'Relecteur'), ('admin', 'Administrateur')
     ON CONFLICT (code) DO NOTHING
     """,
-    # Table présente dans le schéma MySQL mais absente des modèles
-    r"""
-    CREATE TABLE IF NOT EXISTS audio_vocal (
-      id_audio     SERIAL PRIMARY KEY,
-      titre        VARCHAR(255),
-      path         VARCHAR(500) NOT NULL,
-      mime_type    VARCHAR(100) NOT NULL DEFAULT 'audio/mpeg',
-      duration_s   NUMERIC(8,2),
-      size_bytes   INTEGER,
-      checksum     CHAR(64),
-      langue       VARCHAR(5) NOT NULL DEFAULT 'mg',
-      source_type  VARCHAR(20) NOT NULL DEFAULT 'synthese'
-                   CHECK (source_type IN ('enregistre', 'synthese', 'upload')),
-      created_at   TIMESTAMP NOT NULL DEFAULT now(),
-      id_corpus    INTEGER REFERENCES corpus (id_corpus) ON DELETE SET NULL,
-      id_cleaned   INTEGER REFERENCES texte_nettoye (id_cleaned) ON DELETE SET NULL,
-      id_raw       INTEGER REFERENCES texte_brut (id_raw) ON DELETE SET NULL,
-      id_user      INTEGER REFERENCES utilisateur (id_user) ON DELETE SET NULL
-    )
-    """,
-    "CREATE INDEX IF NOT EXISTS ix_audio_corpus ON audio_vocal (id_corpus)",
-    "CREATE INDEX IF NOT EXISTS ix_audio_cleaned ON audio_vocal (id_cleaned)",
     # Vue lue par GET /api/v1/corpus
     r"""
     CREATE OR REPLACE VIEW v_corpus_courant AS

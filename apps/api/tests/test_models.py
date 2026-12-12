@@ -10,7 +10,7 @@ from app.models import (CleanedText, Corpus, CorpusRevision, DatasetItem, Datase
 EXPECTED_TABLES = {
     "organisation", "role", "utilisateur", "source", "scraping_job", "texte_brut", "fichier_media",
     "texte_nettoye", "revue", "corpus", "corpus_revision", "dataset_version", "dataset_item",
-    "training_run", "model_artifact", "generation", "audit_log",
+    "training_run", "model_artifact", "generation", "audit_log","audio_vocal",
 }
 
 

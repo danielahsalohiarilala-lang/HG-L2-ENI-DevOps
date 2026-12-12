@@ -4,3 +4,4 @@ from app.models.ai import (AuditLog, DatasetItem, DatasetVersion, Generation,  #
                            ModelArtifact, TrainingRun)
 from app.models.archive import (CleanedText, Corpus, CorpusRevision, MediaFile,  # noqa: F401
                                 RawText, Review, ScrapingJob, Source)
+from app.models.audio import AudioVocal  # noqa: F401

@@ -61,12 +61,17 @@ async def login(
         login_limiter.record_failure(key)
         raise error(401, "INVALID_CREDENTIALS", "E-mail ou mot de passe incorrect")
 
+<<<<<<< HEAD
+=======
+    # Mauvais mot de passe : même réponse que pour un e-mail inconnu
+>>>>>>> 14439bb (Login corrige, vocaux avec validation admin, dashboard)
     if not verify_password(form.password, user.password_hash):
         login_limiter.record_failure(key)
         raise error(401, "INVALID_CREDENTIALS", "E-mail ou mot de passe incorrect")
 
     login_limiter.reset(key)
     return _pair(user)
+
 
 @router.post("/refresh", response_model=TokenPair, summary="Obtenir un nouveau jeton d'accès")
 async def refresh(body: RefreshRequest, session: AsyncSession = Depends(get_session)):
