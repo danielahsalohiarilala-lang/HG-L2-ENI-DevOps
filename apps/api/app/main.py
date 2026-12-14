@@ -173,6 +173,12 @@ async def dashboard_page(request: Request):
             box-shadow: 0 4px 15px rgba(0,0,0,0.05);
             overflow: hidden;
         }
+.dots span { display: inline-block; width: 8px; height: 8px; margin-right: 3px;
+             border-radius: 50%; background: #dc3545;
+             animation: pulse 1s infinite ease-in-out; }
+.dots span:nth-child(2) { animation-delay: .2s; }
+.dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes pulse { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
     </style>
 </head>
 <body>
@@ -480,7 +486,7 @@ async def dashboard_page(request: Request):
 
         const rec = new SR();
         rec.lang = LANGUE_VOCALE;
-        rec.interimResults = false;
+        rec.interimResults = true;
         rec.maxAlternatives = 1;
         let enCours = false;
 
@@ -491,15 +497,15 @@ async def dashboard_page(request: Request):
         rec.onstart = () => {
             enCours = true;
             micBtn.classList.replace("btn-outline-primary", "btn-danger");
-            info.innerText = "Je vous écoute… parlez maintenant.";
+            info.innerHTML = '<span class="dots"><span></span><span></span><span></span></span> Je vous écoute… parlez maintenant.';
         };
         rec.onend = () => {
             enCours = false;
             micBtn.classList.replace("btn-danger", "btn-outline-primary");
         };
         rec.onresult = (e) => {
-            input.value = e.results[0][0].transcript;
-            lancer();
+            input.value = Array.from(e.results).map(r => r[0].transcript).join('');
+            if (e.results[e.results.length - 1].isFinal) lancer();
         };
         rec.onerror = (e) => {
             const msgs = {
