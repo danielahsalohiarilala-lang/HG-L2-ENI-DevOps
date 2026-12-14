@@ -252,6 +252,17 @@ async def dashboard_page(request: Request):
                     <i class="bi bi-arrow-clockwise me-1"></i> Actualiser
                 </button>
             </div>
+            <div class="px-4 py-3 border-bottom">
+                <div class="input-group">
+                    <input id="voice-q" type="search" class="form-control"
+                           placeholder="Rechercher un texte validé (écrire ou parler)…">
+                    <button id="mic-btn" type="button" class="btn btn-outline-primary"
+                            title="Recherche vocale"><i class="bi bi-mic-fill"></i></button>
+                    <button id="search-btn" type="button" class="btn btn-primary"
+                            title="Rechercher"><i class="bi bi-search"></i></button>
+                </div>
+                <div id="voice-status" class="small text-muted mt-1"></div>
+            </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
@@ -338,7 +349,7 @@ async def dashboard_page(request: Request):
             window.location.href = "/login";
         }
 
-        async function chargerCorpus() {
+        async function chargerCorpus(q = "") {
             const statusBadge = document.getElementById('api-status');
             const tbody = document.getElementById('corpus-table-body');
 
@@ -353,7 +364,7 @@ async def dashboard_page(request: Request):
             </td></tr>`;
 
             try {
-                const response = await fetch("/api/v1/corpus?size=50", {
+                const response = await fetch("/api/v1/corpus?size=50" + (q ? "&q=" + encodeURIComponent(q) : ""), {
                     headers: {
                         "Accept": "application/json",
                         "Authorization": "Bearer " + token
@@ -439,6 +450,68 @@ async def dashboard_page(request: Request):
             document.getElementById('stat-total').innerText = corpusData.length;
             document.getElementById('stat-validated').innerText = corpusData.filter(d => d.status === 'Validé').length;
         }
+
+    // ===== Recherche vocale (le serveur ne renvoie que les textes validés) =====
+    const LANGUE_VOCALE = "fr-FR";   // à tester aussi avec "mg-MG"
+
+    function initRechercheVocale() {
+        const input = document.getElementById("voice-q");
+        const micBtn = document.getElementById("mic-btn");
+        const searchBtn = document.getElementById("search-btn");
+        const info = document.getElementById("voice-status");
+        if (!input || !micBtn || !searchBtn) return;
+
+        const lancer = () => {
+            const q = input.value.trim();
+            info.innerText = q ? "Recherche : " + q : "";
+            chargerCorpus(q);
+        };
+
+        searchBtn.addEventListener("click", lancer);
+        input.addEventListener("keydown", e => { if (e.key === "Enter") lancer(); });
+        input.addEventListener("input", () => { if (!input.value) lancer(); });
+
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+            micBtn.disabled = true;
+            info.innerText = "Recherche vocale non disponible sur ce navigateur (utilisez Chrome).";
+            return;
+        }
+
+        const rec = new SR();
+        rec.lang = LANGUE_VOCALE;
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        let enCours = false;
+
+        micBtn.addEventListener("click", () => {
+            if (enCours) { rec.stop(); return; }
+            try { rec.start(); } catch (e) { console.error(e); }
+        });
+        rec.onstart = () => {
+            enCours = true;
+            micBtn.classList.replace("btn-outline-primary", "btn-danger");
+            info.innerText = "Je vous écoute… parlez maintenant.";
+        };
+        rec.onend = () => {
+            enCours = false;
+            micBtn.classList.replace("btn-danger", "btn-outline-primary");
+        };
+        rec.onresult = (e) => {
+            input.value = e.results[0][0].transcript;
+            lancer();
+        };
+        rec.onerror = (e) => {
+            const msgs = {
+                "not-allowed": "Micro refusé : autorisez-le dans le navigateur.",
+                "no-speech": "Aucune voix détectée, réessayez.",
+                "network": "Erreur réseau pendant la reconnaissance vocale.",
+                "language-not-supported": "Langue non supportée : essayez fr-FR."
+            };
+            info.innerText = msgs[e.error] || ("Erreur micro : " + e.error);
+        };
+    }
+    document.addEventListener("DOMContentLoaded", initRechercheVocale);
 
         // Compteur de caractères en direct dans le formulaire
         function majCompteur() {
