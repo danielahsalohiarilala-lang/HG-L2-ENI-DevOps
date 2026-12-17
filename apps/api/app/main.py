@@ -17,7 +17,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-<<<<<<< HEAD
+# Middleware de sécurité HTTP
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
@@ -25,13 +25,20 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-XSS-Protection"] = "1; mode=block"
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com data:; img-src 'self' data: blob: https://fastapi.tiangolo.com; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'"    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
+        "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com data:; "
+        "img-src 'self' data: blob: https://fastapi.tiangolo.com; "
+        "media-src 'self' blob:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none'"
+    )
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
-    
-# Inclusion sécurisée des routeurs de l'API
-=======
-# Routeurs de l'API
->>>>>>> 14439bb (Login corrige, vocaux avec validation admin, dashboard)
+
+# Inclusion des routeurs de l'API
 try:
     from app.api.v1 import admin, archives, auth, corpus, health, review, scraping, sources, users
     for module in (health, auth, users, sources, scraping, archives, review, corpus, admin):
@@ -54,8 +61,7 @@ async def root():
     return {"message": "Tantara SaaS API", "docs": "/docs"}
 
 
-# ========== PAGE LOGIN ==========
-@app.get("/login", response_class=HTMLResponse, include_in_schema=False)
+# ========== PAGE LOGIN ===@app.get("/login", response_class=HTMLResponse, include_in_schema=False)
 async def login_page(request: Request):
     html_content = r"""<!DOCTYPE html>
 <html lang="fr">
@@ -138,8 +144,7 @@ async def login_page(request: Request):
     return HTMLResponse(content=html_content)
 
 
-# ========== DASHBOARD ==========
-@app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
+# ========== DASHBOARD ===@app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
 async def dashboard_page(request: Request):
     html_content = r"""<!DOCTYPE html>
 <html lang="fr">

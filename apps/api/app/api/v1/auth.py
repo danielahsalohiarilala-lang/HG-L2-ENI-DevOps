@@ -57,14 +57,11 @@ async def login(
         raise error(401, "INVALID_CREDENTIALS", "E-mail ou mot de passe incorrect")
 
     # Compte ou organisation désactivés
-    if not user.is_active or not user.org.is_active:
+    if not user.is_active or user.org is None or not user.org.is_active:
         login_limiter.record_failure(key)
         raise error(401, "INVALID_CREDENTIALS", "E-mail ou mot de passe incorrect")
 
-<<<<<<< HEAD
-=======
     # Mauvais mot de passe : même réponse que pour un e-mail inconnu
->>>>>>> 14439bb (Login corrige, vocaux avec validation admin, dashboard)
     if not verify_password(form.password, user.password_hash):
         login_limiter.record_failure(key)
         raise error(401, "INVALID_CREDENTIALS", "E-mail ou mot de passe incorrect")
@@ -80,15 +77,28 @@ async def refresh(body: RefreshRequest, session: AsyncSession = Depends(get_sess
         user_id = int(claims["sub"])
     except (TokenError, ValueError) as exc:
         raise error(401, "INVALID_TOKEN", "Jeton de rafraîchissement invalide ou expiré") from exc
-    user = (await session.execute(
-        select(User).options(joinedload(User.role), joinedload(User.org)).where(User.id_user == user_id)
-    )).scalar_one_or_none()
-    if user is None or not user.is_active or not user.org.is_active:
+
+    user = (
+        await session.execute(
+            select(User)
+            .options(joinedload(User.role), joinedload(User.org))
+            .where(User.id_user == user_id)
+        )
+    ).scalar_one_or_none()
+
+    if user is None or not user.is_active or user.org is None or not user.org.is_active:
         raise error(401, "INVALID_TOKEN", "Compte inconnu ou désactivé")
+
     return _pair(user)
 
 
 @router.get("/me", response_model=Me, summary="Profil de l'utilisateur connecté")
 async def me(user: User = Depends(get_current_user)):
-    return Me(id_user=user.id_user, email=user.email, role=role_of(user), locale=user.locale,
-              id_org=user.id_org, organisation=user.org.name)
+    return Me(
+        id_user=user.id_user,
+        email=user.email,
+        role=role_of(user),
+        locale=user.locale,
+        id_org=user.id_org,
+        organisation=user.org.name,
+    )
