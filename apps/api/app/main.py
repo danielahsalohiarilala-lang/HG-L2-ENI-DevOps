@@ -61,7 +61,9 @@ async def root():
     return {"message": "Tantara SaaS API", "docs": "/docs"}
 
 
-# ========== PAGE LOGIN ===@app.get("/login", response_class=HTMLResponse, include_in_schema=False)
+
+# ========== PAGE LOGIN ==========
+@app.get("/login", response_class=HTMLResponse, include_in_schema=False)
 async def login_page(request: Request):
     html_content = r"""<!DOCTYPE html>
 <html lang="fr">
@@ -144,7 +146,9 @@ async def login_page(request: Request):
     return HTMLResponse(content=html_content)
 
 
-# ========== DASHBOARD ===@app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
+
+# ========== DASHBOARD ==========
+@app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
 async def dashboard_page(request: Request):
     html_content = r"""<!DOCTYPE html>
 <html lang="fr">
